@@ -497,11 +497,11 @@ Place this code in the empty space below. */
    Omit a state entirely = "not serviced" by that manufacturer.
    ============================================================ */
 const MFRS = [
-  {key:"eagle",    name:"Eagle Carports",          updated:"Jan 2026",  img:"eagle.webp"},
+  {key:"eagle",    name:"Eagle Carports",          updated:"Jan 2026",  img:"eagle.webp", imgOnly:true},
   {key:"rb",       name:"R&B Metal Structures",    updated:"Feb 2024",  img:"rb.webp"},
   {key:"prime",    name:"Prime Steel",             updated:"Per office", img:null,
      note:"Prime covers whole states (MI, WI, MN, OH, IN) \u2014 no zone map. 4\u20138 weeks across their area."},
-  {key:"american", name:"American Steel Carports", updated:"Oct 2025",  img:"american.webp"},
+  {key:"american", name:"American Steel Carports", updated:"Oct 2026 (Rev 10.08.26)",  img:"american.webp", imgOnly:true},
   {key:"carolina", name:"Carolina Carports",       updated:"Coverage map", img:["carolina.png","carolina2.png"], pending:true,
      note:"These are COVERAGE maps (states served) \u2014 Carolina Carports doesn't publish lead times by zone. Confirm timing with the office before quoting."},
   {key:"combined", name:"All Manufacturers",       updated:"fastest available", img:null,
@@ -529,31 +529,18 @@ const DATA = {
     OH:{lo:4,hi:8}, IN:{lo:4,hi:8}, MI:{lo:4,hi:8}, WI:{lo:4,hi:8}, MN:{lo:4,hi:8}
   },
   american:{
-    WA:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    OR:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    CA:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    NV:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    AZ:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    NM:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    TX:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    OK:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    KS:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    MO:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    IA:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    IL:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    IN:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    OH:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    MI:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    WI:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    MN:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    KY:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    WV:{lo:1,hi:4,note:"1\u20133 wks standard / 2\u20134 wks wide span"},
-    AR:{lo:3,hi:6,note:"Troup area"}, MS:{lo:3,hi:6,note:"Troup area"},
-    LA:{lo:3,hi:6,note:"Troup area"}, TN:{lo:3,hi:6,note:"Troup area"},
-    PA:{lo:2,hi:6,note:"PA area / wide spans"}, NY:{lo:2,hi:6,note:"PA area / wide spans"},
-    MA:{call:true, note:"Served \u2014 confirm timing with office"},
-    NJ:{call:true, note:"Served \u2014 confirm timing with office"},
-    MD:{call:true, note:"Served \u2014 confirm timing with office"}
+    /* Rev 10.08.26. Wide-span units 4-6 wks everywhere. Winter slows northern states (weather permitting).
+       Lead time starts once the site is fully ready: permits obtained (or confirmed not needed),
+       site prepped, and any concrete fully cured. */
+    TX:{lo:3,hi:5}, OK:{lo:3,hi:5}, KS:{lo:3,hi:5}, AR:{lo:3,hi:5}, LA:{lo:3,hi:5}, MS:{lo:3,hi:5},
+    NY:{lo:3,hi:5}, NJ:{lo:3,hi:5}, MA:{lo:3,hi:5}, MD:{lo:3,hi:5},
+    OR:{lo:2,hi:6}, IA:{lo:2,hi:6},
+    WA:{lo:3,hi:6},
+    CA:{lo:1,hi:6,note:"North half 1-4 wks / South half 3-6 wks"},
+    NV:{lo:1,hi:6,note:"North half 1-4 wks / South half 3-6 wks"},
+    IL:{lo:2,hi:4}, MN:{lo:2,hi:4}, WI:{lo:2,hi:4}, MO:{lo:2,hi:4}, KY:{lo:2,hi:4},
+    TN:{lo:2,hi:4}, WV:{lo:2,hi:4}, PA:{lo:2,hi:4}, NM:{lo:2,hi:4}, AZ:{lo:2,hi:4},
+    IN:{lo:1,hi:3}, MI:{lo:1,hi:3}, OH:{lo:1,hi:3}
   },
   carolina:{
     /* Coverage only \u2014 no published lead times. Served states marked call:true.
@@ -696,11 +683,15 @@ function setMfr(key){
   active=key;
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.k===key));
   const m=MFRS.find(x=>x.key===key);
-  const n=Object.keys(DATA[key]).length;
+  const imgOnly=!!m.imgOnly;
+  const n=DATA[key]?Object.keys(DATA[key]).length:0;
   document.getElementById('meta').innerHTML='<b>'+m.name+'</b> \u00b7 updated '+m.updated+
-    ' \u00b7 '+(m.pending?'lead times pending':n+' states on map');
-  paint(); close_(); showOfficial(m);
-  const q=document.getElementById('q'); q.value=''; q.dispatchEvent(new Event('input'));
+    ' \u00b7 '+(imgOnly?'official map below':(m.pending?'lead times pending':n+' states on map'));
+  // Eagle & ASCI are image-only: hide the interactive map, legend, and state search.
+  ['mapwrap','legend','q'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display = imgOnly?'none':''; });
+  if(!imgOnly) paint();
+  close_(); showOfficial(m);
+  if(!imgOnly){ const q=document.getElementById('q'); q.value=''; q.dispatchEvent(new Event('input')); }
 }
 
 function showOfficial(m){
