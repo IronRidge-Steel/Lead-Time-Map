@@ -4,175 +4,223 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IronRidge — Lead Time Map</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-  :root{ --ir:#a4322a; --ir2:#8a2a23; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; }
+  :root{
+    --space:8px;
+    --ir:#a4322a;
+    --bg:#f4f1ec; --surface:#fff; --surface-2:#ece7e0;
+    --ink:#1b1815; --muted:#615a51;
+    --line:#d7d2cb; --land:#e2ddd6; --land-line:#cbc4bb; --halo:#ffffff;
+    --shadow:0 1px 2px rgba(30,24,18,.06);
+    --radius:12px;
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --ir:#d16057;
+    --bg:#16130f; --surface:#211d18; --surface-2:#2a251f;
+    --ink:#f2ede6; --muted:#a89f94;
+    --line:#382f26; --land:#3a3128; --land-line:#4b4030; --halo:#16130f;
+    --shadow:0 1px 2px rgba(0,0,0,.3);
+  }}
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
-    color:var(--ink);background:#f3f4f6}
-  header{background:linear-gradient(180deg,var(--ir),var(--ir2));color:#fff;padding:16px 20px}
-  header h1{margin:0;font-size:20px;letter-spacing:.3px}
-  header .sub{font-size:12.5px;opacity:.92;margin-top:3px}
-  .wrap{max-width:1080px;margin:0 auto;padding:18px 18px 70px}
-  .verify{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;
-    padding:9px 12px;font-size:12.5px;margin:0 0 16px}
-  .verify b{color:#7f1d1d}
+  html,body{margin:0}
+  body{
+    font-family:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    color:var(--ink);background:var(--bg);
+    -webkit-font-smoothing:antialiased;
+    font-size:16px;line-height:1.45;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:calc(var(--space)*3) calc(var(--space)*2) calc(var(--space)*8)}
+  header.top{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:calc(var(--space)*2);
+    margin:0 0 calc(var(--space)*3);
+  }
+  header.top h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+  header.top .brand{margin:0;font-size:13px;font-weight:500;color:var(--muted)}
+  header.top .sub{margin:4px 0 0;font-size:14px;color:var(--muted);max-width:62ch}
 
-  /* tabs */
-  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-  .tab{appearance:none;border:1.5px solid var(--line);background:#fff;color:var(--ink);
-    font-size:14px;font-weight:600;padding:9px 16px;border-radius:999px;cursor:pointer;
-    transition:all .12s;white-space:nowrap}
-  .tab:hover{border-color:var(--ir)}
-  .tab.on{background:var(--ir);border-color:var(--ir);color:#fff;box-shadow:0 2px 6px rgba(164,50,42,.3)}
-  .meta{font-size:12.5px;color:var(--muted);margin:2px 2px 12px}
-  .meta b{color:var(--ink)}
+  .toolbar{
+    display:flex;flex-wrap:wrap;align-items:center;gap:var(--space);
+    margin:0 0 calc(var(--space)*2);
+  }
+  .tabs{
+    position:relative;display:flex;flex-wrap:wrap;gap:var(--space);
+    flex:1 1 420px;
+  }
+  .tab-pill{
+    position:absolute;top:0;left:0;height:40px;border-radius:999px;
+    background:var(--ir);pointer-events:none;z-index:0;
+    transform:translate(0,0);width:0;
+    transition:transform .28s cubic-bezier(.2,.8,.2,1), width .28s cubic-bezier(.2,.8,.2,1);
+  }
+  .tab{
+    position:relative;z-index:1;appearance:none;
+    border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    font:500 14px/1 "IBM Plex Sans",sans-serif;
+    height:40px;padding:0 14px;border-radius:999px;cursor:pointer;
+    white-space:nowrap;
+    transition:color .16s, border-color .16s, transform .16s;
+  }
+  .tab:hover,.tab:focus-visible{border-color:var(--ir);outline:none}
+  .tab.on{background:var(--ir);border-color:var(--ir);color:#fff}
+  .tabs.pill-ready .tab.on{background:transparent;border-color:transparent}
+  .tab:active{transform:scale(.97)}
 
-  .search{width:100%;font-size:16px;padding:12px 14px;border:2px solid var(--line);
-    border-radius:10px;outline:none;margin-bottom:12px}
+  .search-wrap{
+    position:relative;flex:0 0 44px;width:44px;height:40px;
+    transition:flex-basis .28s cubic-bezier(.2,.8,.2,1), width .28s cubic-bezier(.2,.8,.2,1);
+  }
+  .search-wrap.open,.search-wrap:focus-within{flex:1 1 240px;width:min(320px,100%)}
+  .search-ico{
+    position:absolute;left:12px;top:50%;width:16px;height:16px;margin-top:-8px;
+    color:var(--muted);pointer-events:none;
+  }
+  .search{
+    width:100%;height:40px;font:400 15px/1 "IBM Plex Sans",sans-serif;
+    padding:0 12px 0 36px;border:1px solid var(--line);border-radius:999px;
+    background:var(--surface);color:var(--ink);outline:none;
+  }
+  .search::placeholder{color:transparent}
+  .search-wrap.open .search::placeholder,
+  .search-wrap:focus-within .search::placeholder{color:var(--muted)}
   .search:focus{border-color:var(--ir)}
 
-  /* map */
-  #mapwrap{background:#fff;border:1px solid var(--line);border-radius:14px;
-    padding:12px;position:relative;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .meta{font-size:13px;color:var(--muted);margin:0 0 calc(var(--space)*2)}
+  .verify{
+    background:var(--surface-2);border:1px solid var(--line);color:var(--muted);
+    border-radius:var(--radius);padding:var(--space) calc(var(--space)*1.5);
+    font-size:13px;margin:0 0 calc(var(--space)*3);
+  }
+  .verify b{color:var(--ink);font-weight:600}
+
+  .map-group{margin:0 0 calc(var(--space)*3)}
+  #mapwrap{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:calc(var(--space)*1.5);position:relative;box-shadow:var(--shadow);
+  }
   #mapwrap svg{width:100%;height:auto;display:block}
+  .state{fill:var(--land)}
+  .borders{stroke:var(--land-line)}
   .state path{cursor:pointer;transition:opacity .1s,fill .2s}
   .state path:hover{opacity:.78}
-  .state path.hi{stroke:#111;stroke-width:2.2;paint-order:stroke}
-  .dim .state path:not(.hi){opacity:.25}
-  .stlbl{font-size:11px;font-weight:700;fill:#1f2937;stroke:#fff;stroke-width:2.6px;
+  .state path.hl{stroke:var(--ink);stroke-width:2.2;paint-order:stroke}
+  .dim .state path:not(.hl){opacity:.25}
+  .stlbl{font-size:11px;font-weight:600;fill:var(--ink);stroke:var(--halo);stroke-width:2.6px;
     paint-order:stroke;text-anchor:middle;dominant-baseline:central;pointer-events:none}
   #tip{position:absolute;pointer-events:none;background:#111;color:#fff;font-size:12px;
     padding:6px 9px;border-radius:6px;display:none;transform:translate(-50%,-135%);
-    white-space:nowrap;z-index:5}
+    white-space:nowrap;z-index:5;max-width:280px;white-space:normal}
   #tip b{color:#fff}
+  #tip .tip-sub{display:block;color:#d6d3d1;font-size:11px;margin-top:2px}
 
-  /* legend */
-  .legend{display:flex;flex-wrap:wrap;gap:12px 16px;margin:14px 4px 4px;font-size:12px;color:var(--muted)}
+  .legend{
+    display:flex;flex-wrap:wrap;gap:var(--space) calc(var(--space)*2);
+    margin:calc(var(--space)*1.5) 4px 0;font-size:12px;color:var(--muted)
+  }
   .legend span{display:inline-flex;align-items:center;gap:6px}
-  .sw{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.08)}
+  .sw{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid var(--line)}
 
-  /* detail */
-  #detail{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:14px;
-    padding:0;box-shadow:0 1px 3px rgba(0,0,0,.05);display:none;overflow:hidden}
+  #detail{
+    margin:0 0 calc(var(--space)*3);background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:0;box-shadow:var(--shadow);display:none;overflow:hidden;
+    transform-origin:50% 0;
+  }
   #detail.on{display:block}
+  #detail.on.enter{animation:detail-in .28s cubic-bezier(.2,.8,.2,1)}
+  @keyframes detail-in{
+    from{opacity:0;transform:translateY(-8px) scale(.98)}
+    to{opacity:1;transform:none}
+  }
   .dhead{display:flex;align-items:center;justify-content:space-between;
-    background:#f9fafb;border-bottom:1px solid var(--line);padding:12px 16px}
-  .dhead h3{margin:0;font-size:17px}
+    background:var(--surface-2);border-bottom:1px solid var(--line);padding:12px 16px}
+  .dhead h3{margin:0;font-size:18px;font-weight:600}
   .dclose{appearance:none;border:none;background:transparent;font-size:22px;line-height:1;
-    color:var(--muted);cursor:pointer;padding:0 4px}
+    color:var(--muted);cursor:pointer;padding:4px 6px;border-radius:8px}
+  .dclose:hover,.dclose:focus-visible{color:var(--ink);background:var(--surface);outline:none}
   .dbody{padding:16px}
-  .range{font-size:30px;font-weight:800;color:var(--ir);line-height:1}
-  .range small{display:block;font-size:11px;font-weight:700;letter-spacing:.6px;
-    color:var(--muted);margin-top:4px}
-  .say{background:#ecfdf5;border-left:4px solid #10b981;border-radius:8px;
-    padding:11px 13px;margin-top:14px;font-size:14px;color:#065f46}
-  .say .lbl{display:block;font-size:11px;font-weight:700;color:#047857;
-    letter-spacing:.4px;margin-bottom:3px}
-  .inote{background:#fffbeb;border-left:4px solid #f59e0b;border-radius:8px;
-    padding:11px 13px;margin-top:12px;font-size:13.5px;color:#92400e}
-  .inote .lbl{display:block;font-size:11px;font-weight:700;color:#b45309;
-    letter-spacing:.4px;margin-bottom:3px}
+  .range{font-size:36px;font-weight:600;color:var(--ir);line-height:1}
+  .range small{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:6px}
+  .say{background:var(--surface-2);border-left:3px solid var(--ir);border-radius:8px;
+    padding:12px;margin-top:16px;font-size:14px;color:var(--ink)}
+  .say .lbl{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+  .inote{background:var(--surface-2);border-left:3px solid var(--line);border-radius:8px;
+    padding:12px;margin-top:12px;font-size:14px;color:var(--ink)}
+  .inote .lbl{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
   .nocov{color:var(--muted);font-size:14px;margin:0}
 
-  /* official manufacturer map */
-  .official{margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:14px;
-    padding:14px 16px 16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
-  .official h2{margin:0 0 3px;font-size:15px;color:var(--ink)}
-  .official .osub{font-size:12px;color:var(--muted);margin:0 0 12px}
+  .official{
+    margin:calc(var(--space)*4) 0 0;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);
+    transform-style:preserve-3d;will-change:transform;
+  }
+  .official h2{margin:0 0 4px;font-size:16px;font-weight:600;color:var(--ink)}
+  .official .osub{font-size:13px;color:var(--muted);margin:0 0 12px}
   .official .imgs{display:flex;flex-wrap:wrap;gap:12px}
-  .official .imgs img{flex:1 1 300px;min-width:0;width:100%;height:auto;
+  .img-slot{position:relative;flex:1 1 300px;min-width:0}
+  .official .imgs img{width:100%;height:auto;
     border-radius:10px;border:1px solid var(--line);display:block}
-  .official .imgs .noimg{flex:1 1 300px}
-  .official .noimg{font-size:13.5px;color:var(--muted);background:#f9fafb;
-    border:1px dashed var(--line);border-radius:10px;padding:22px 16px;text-align:center;line-height:1.5}
-</style>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<style>
-/* ===== IronRidge Shop-Locator reskin (dark/brand · Saira + IBM Plex) ===== */
-:root{
-  --ir:#a4322a; --ir2:#8a2a23;
-  --bg:#f1efec; --surface:#ffffff; --surface-2:#e9e6e1;
-  --ink:#1b1815; --muted:#615a51;
-  --line:#d7d2cb; --land:#e2ddd6; --land-line:#cbc4bb; --halo:#ffffff;
-  --shadow:0 1px 2px rgba(30,24,18,.06),0 8px 24px rgba(30,24,18,.08);
-}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --ir:#d16057; --ir2:#b8483f;
-  --bg:#16130f; --surface:#211d18; --surface-2:#2a251f;
-  --ink:#f2ede6; --muted:#a89f94;
-  --line:#382f26; --land:#3a3128; --land-line:#4b4030; --halo:#16130f;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4);
-}}
-:root[data-theme="dark"]{
-  --ir:#d16057; --ir2:#b8483f;
-  --bg:#16130f; --surface:#211d18; --surface-2:#2a251f;
-  --ink:#f2ede6; --muted:#a89f94;
-  --line:#382f26; --land:#3a3128; --land-line:#4b4030; --halo:#16130f;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4);
-}
-body{background:var(--bg);color:var(--ink);
-  font-family:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-  -webkit-font-smoothing:antialiased}
-header{background:none;color:var(--ink);max-width:1080px;margin:0 auto;padding:24px 18px 0}
-.eyebrow{font-family:"Saira Condensed",sans-serif;font-weight:600;letter-spacing:.16em;
-  text-transform:uppercase;font-size:12px;color:var(--ir)}
-.brandbar{height:5px;background:var(--ir);border-radius:99px;width:64px;margin:10px 0 12px}
-header h1{font-family:"Saira Condensed",sans-serif;font-weight:700;
-  font-size:clamp(30px,6vw,44px);line-height:1.02;letter-spacing:.005em;margin:.08em 0}
-header .sub{color:var(--muted);opacity:1;font-size:15px;max-width:62ch;margin-top:2px}
-.verify{background:var(--surface-2);border:1px solid var(--line);color:var(--muted);
-  border-radius:12px;box-shadow:var(--shadow)}
-.verify b{color:var(--ir)}
-.tab{border:1px solid var(--line);background:var(--surface);color:var(--ink);
-  box-shadow:var(--shadow);font-family:"IBM Plex Sans",sans-serif}
-.tab:hover{border-color:var(--ir)}
-.tab.on{background:var(--ir);border-color:var(--ir);color:#fff;box-shadow:var(--shadow)}
-.meta{font-family:"IBM Plex Mono",monospace;color:var(--muted)}
-.meta b{color:var(--ink)}
-.search{background:var(--surface);border:1.5px solid var(--line);color:var(--ink)}
-.search::placeholder{color:var(--muted)}
-.search:focus{border-color:var(--ir)}
-#mapwrap{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
-.state{fill:var(--land)}
-.borders{stroke:var(--land-line)}
-.state path.hi{stroke:var(--ink);stroke-width:2.2}
-.stlbl{fill:var(--ink);stroke:var(--halo);stroke-width:2.6px}
-#tip{background:#0b0b0b;color:#fff;border:1px solid rgba(255,255,255,.14)}
-.legend{font-family:"IBM Plex Mono",monospace;color:var(--muted)}
-.sw{border:1px solid var(--line)}
-#detail{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
-.dhead{background:var(--surface-2);border-bottom:1px solid var(--line)}
-.dhead h3{font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:20px;color:var(--ink)}
-.dclose{color:var(--muted)}
-.range{font-family:"Saira Condensed",sans-serif;font-weight:700;color:var(--ir);font-size:40px}
-.range small{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-weight:500}
-.say{background:rgba(16,185,129,.13);border-left:4px solid #10b981;color:var(--ink)}
-.say .lbl{color:#10b981}
-.inote{background:rgba(245,158,11,.14);border-left:4px solid #f59e0b;color:var(--ink)}
-.inote .lbl{color:#f59e0b}
-.nocov{color:var(--muted)}
-.official{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
-.official h2{font-family:"Saira Condensed",sans-serif;color:var(--ink);font-size:19px}
-.official .osub{color:var(--muted)}
-.official .imgs img{border:1px solid var(--line)}
-.official .noimg{background:var(--surface-2);border:1px dashed var(--line);color:var(--muted)}
+  .skel{
+    position:absolute;inset:0;border-radius:10px;z-index:1;
+    background:linear-gradient(90deg,var(--surface-2),var(--line),var(--surface-2));
+    background-size:200% 100%;animation:skel 1.1s linear infinite;
+  }
+  .img-slot.ready .skel{opacity:0;pointer-events:none;transition:opacity .25s}
+  @keyframes skel{from{background-position:100% 0}to{background-position:-100% 0}}
+  .official .noimg{font-size:14px;color:var(--muted);background:var(--surface-2);
+    border:1px dashed var(--line);border-radius:10px;padding:24px 16px;text-align:center;line-height:1.5}
+
+  .hint{
+    position:fixed;z-index:20;pointer-events:none;background:#111;color:#fff;
+    font-size:12px;padding:6px 8px;border-radius:6px;display:none;max-width:240px;
+  }
+
+  @media (max-width:720px){
+    .wrap{padding:calc(var(--space)*2) calc(var(--space)*2) calc(var(--space)*6)}
+    header.top{flex-direction:column;align-items:flex-start;margin-bottom:calc(var(--space)*2)}
+    header.top h1{font-size:20px}
+    .search-wrap,.search-wrap.open,.search-wrap:focus-within{flex:1 1 100%;width:100%}
+    .search::placeholder{color:var(--muted)}
+    .tabs{flex:1 1 100%}
+    .tab{height:44px}
+    .tab-pill{height:44px}
+    .stlbl{font-size:22px;stroke-width:3.4px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .official{transform:none!important}
+    .tab{transform:none!important}
+  }
 </style>
 </head>
 <body>
-<header>
-  <div class="eyebrow">IronRidge Steel · Sales Team Tool</div>
-  <div class="brandbar"></div>
-  <h1>Manufacturer Lead Time Map</h1>
-  <div class="sub">Pick the manufacturer you're quoting to see current install lead times by state. Hover or tap a state for its range.</div>
-</header>
 <div class="wrap">
-  <div class="verify"><b>VERIFY:</b> Zones read from each manufacturer's lead-time map (dates shown per tab). Confirm before quoting — weather, permits &amp; demand shift timing.</div>
-  <div class="tabs" id="tabs"></div>
+  <header class="top">
+    <div>
+      <p class="brand">IronRidge Steel · Sales Team Tool</p>
+      <h1>Manufacturer Lead Time Map</h1>
+      <p class="sub">Choose a manufacturer, then hover or tap a state for its install lead time.</p>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Manufacturer">
+      <span class="tab-pill" id="tabPill" aria-hidden="true"></span>
+    </div>
+    <div class="search-wrap" id="searchWrap">
+      <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="M20 20l-3.5-3.5"></path>
+      </svg>
+      <input id="q" class="search" type="search" placeholder="Search a state (name or abbreviation)…" autocomplete="off" aria-label="Search a state by name or abbreviation" title="Search a state by name or abbreviation. Matching states stay highlighted on the map.">
+    </div>
+  </div>
   <div class="meta" id="meta"></div>
-  <input id="q" class="search" type="text" placeholder="Search a state (name or abbreviation)…" autocomplete="off" autofocus>
-  <div id="mapwrap">
-    <div id="tip"></div>
+  <div class="verify"><b>VERIFY:</b> Zones read from each manufacturer's lead-time map (dates shown per tab). Confirm before quoting — weather, permits &amp; demand shift timing.</div>
+
+  <div class="map-group" id="mapGroup">
+    <div id="mapwrap">
+      <div id="tip"></div>
 
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 959 593">
   <title>Blank map of the United States, territories not included</title>
@@ -469,23 +517,25 @@ Place this code in the empty space below. */
 <path class="separator1" fill="none" d="m 215,493 v 55 l 36,45 m -251,-168 h 147 l 68,68 h 85 l 54,54 v 46"/>
 
 </svg>
-  </div><!-- /mapwrap -->
-  <div class="legend" id="legend"></div>
+    </div><!-- /mapwrap -->
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div id="detail">
+    <div class="dhead">
+      <h3 id="dTitle"></h3>
+      <button class="dclose" id="dClose" type="button" aria-label="Close state details" title="Close this state's lead time and return to the map">&times;</button>
+    </div>
+    <div class="dbody" id="dBody"></div>
+  </div>
 
   <div class="official" id="official">
     <h2 id="oTitle"></h2>
     <p class="osub" id="oSub"></p>
     <div id="oBody"></div>
   </div>
-
-  <div id="detail">
-    <div class="dhead">
-      <h3 id="dTitle"></h3>
-      <button class="dclose" onclick="close_()" aria-label="Close">&times;</button>
-    </div>
-    <div class="dbody" id="dBody"></div>
-  </div>
 </div><!-- /wrap -->
+<div class="hint" id="hint" role="tooltip"></div>
 
 <script>
 /* ============================================================
@@ -594,7 +644,10 @@ const LEGEND = [
   {c:'var(--land)', t:'Not serviced'}
 ];
 
+
 let active = MFRS[0].key;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = window.matchMedia('(pointer:fine)').matches;
 
 function pathFor(st){ return document.querySelector('.state path.'+st.toLowerCase()); }
 function entry(st){ return DATA[active][st]; }
@@ -614,25 +667,83 @@ function band(e){
 }
 function rangeText(e){ return (e.lo===e.hi? e.lo : e.lo+'\u2013'+e.hi)+' weeks'; }
 
+const hint=document.getElementById('hint');
+function showHint(el, text){
+  if(!text) return;
+  hint.textContent=text;
+  hint.style.display='block';
+  const r=el.getBoundingClientRect();
+  const hw=hint.offsetWidth, hh=hint.offsetHeight;
+  let left=Math.min(window.innerWidth-hw-8, Math.max(8, r.left));
+  let top=r.bottom+8;
+  if(top+hh>window.innerHeight-8) top=Math.max(8, r.top-hh-8);
+  hint.style.left=left+'px';
+  hint.style.top=top+'px';
+}
+function hideHint(){ hint.style.display='none'; }
+
+function movePill(){
+  const pill=document.getElementById('tabPill');
+  const on=document.querySelector('.tab.on');
+  if(!pill || !on) return;
+  pill.style.width=on.offsetWidth+'px';
+  pill.style.transform='translate('+on.offsetLeft+'px,'+on.offsetTop+'px)';
+  document.getElementById('tabs').classList.add('pill-ready');
+}
+
 /* build tabs + legend */
 const tabsEl=document.getElementById('tabs');
 MFRS.forEach(m=>{
   const b=document.createElement('button');
   b.className='tab'; b.dataset.k=m.key; b.textContent=m.name;
-  b.onclick=()=>setMfr(m.key);
+  b.type='button';
+  b.setAttribute('role','tab');
+  b.title='Show '+m.name+' lead times'+(m.imgOnly?' from the official map':' on the interactive map');
+  b.setAttribute('aria-label', b.title);
+  b.onclick=()=>{ hideHint(); setMfr(m.key); };
+  b.addEventListener('mouseenter', ()=>showHint(b, b.title));
+  b.addEventListener('mouseleave', hideHint);
+  b.addEventListener('focus', ()=>showHint(b, b.title));
+  b.addEventListener('blur', hideHint);
+  if(finePointer && !reduceMotion){
+    b.addEventListener('mousemove', ev=>{
+      const r=b.getBoundingClientRect();
+      const dx=(ev.clientX-(r.left+r.width/2))/r.width;
+      const dy=(ev.clientY-(r.top+r.height/2))/r.height;
+      b.style.transform='translate('+(dx*6)+'px,'+(dy*4)+'px)';
+    });
+    b.addEventListener('mouseleave', ()=>{ b.style.transform=''; hideHint(); });
+  }
   tabsEl.appendChild(b);
 });
 const legEl=document.getElementById('legend');
 LEGEND.forEach(l=>{
   const s=document.createElement('span');
   s.innerHTML='<i class="sw" style="background:'+l.c+'"></i>'+l.t;
+  s.title='Map color for '+l.t;
   legEl.appendChild(s);
 });
 
+const searchWrap=document.getElementById('searchWrap');
+const qEl=document.getElementById('q');
+function openSearch(){ searchWrap.classList.add('open'); }
+function closeSearchIfIdle(){ if(!qEl.value.trim()) searchWrap.classList.remove('open'); }
+searchWrap.addEventListener('click', ()=>{ openSearch(); qEl.focus(); });
+qEl.addEventListener('focus', openSearch);
+qEl.addEventListener('blur', closeSearchIfIdle);
+qEl.addEventListener('mouseenter', ()=>showHint(qEl, qEl.title));
+qEl.addEventListener('mouseleave', hideHint);
+
+const dClose=document.getElementById('dClose');
+dClose.addEventListener('click', close_);
+dClose.addEventListener('mouseenter', ()=>showHint(dClose, dClose.title));
+dClose.addEventListener('mouseleave', hideHint);
+
 /* attach state listeners once */
+let lastOrigin=null;
 Object.keys(STATE_NAMES).forEach(st=>{
   const p=pathFor(st); if(!p) return;
-  p.addEventListener('click', ()=>open_(st));
+  p.addEventListener('click', ev=>{ lastOrigin={x:ev.clientX,y:ev.clientY}; open_(st); });
   p.addEventListener('mousemove', ev=>showTip(ev, st));
   p.addEventListener('mouseleave', hideTip);
 });
@@ -681,29 +792,47 @@ function paint(){
 
 function setMfr(key){
   active=key;
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.k===key));
+  document.querySelectorAll('.tab').forEach(t=>{
+    const on=t.dataset.k===key;
+    t.classList.toggle('on', on);
+    t.setAttribute('aria-selected', on?'true':'false');
+  });
+  movePill();
   const m=MFRS.find(x=>x.key===key);
   const imgOnly=!!m.imgOnly;
   const n=DATA[key]?Object.keys(DATA[key]).length:0;
-  document.getElementById('meta').innerHTML='<b>'+m.name+'</b> \u00b7 updated '+m.updated+
-    ' \u00b7 '+(imgOnly?'official map below':(m.pending?'lead times pending':n+' states on map'));
-  // Eagle & ASCI are image-only: hide the interactive map, legend, and state search.
-  ['mapwrap','legend','q'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display = imgOnly?'none':''; });
+  document.getElementById('meta').textContent=
+    'Updated '+m.updated+' · '+(imgOnly?'official map below':(m.pending?'lead times pending':n+' states on map'));
+  document.getElementById('mapGroup').style.display = imgOnly?'none':'';
+  searchWrap.style.display = imgOnly?'none':'';
   if(!imgOnly) paint();
   close_(); showOfficial(m);
-  if(!imgOnly){ const q=document.getElementById('q'); q.value=''; q.dispatchEvent(new Event('input')); }
+  if(!imgOnly){ qEl.value=''; qEl.dispatchEvent(new Event('input')); closeSearchIfIdle(); }
 }
 
 function showOfficial(m){
-  document.getElementById('oTitle').textContent=m.name+' \u2014 official lead-time map';
+  document.getElementById('oTitle').textContent=m.name+' — official lead-time map';
   document.getElementById('oSub').textContent='Straight from '+m.name+'. Scroll here to show the customer the real map. Updated '+m.updated+'.';
   const body=document.getElementById('oBody');
   const imgs = m.img ? (Array.isArray(m.img)?m.img:[m.img]) : [];
   if(imgs.length){
-    const html=imgs.map(src=>'<img src="'+src+'" alt="'+m.name+' official map" '+
-      'onerror="this.onerror=null;this.outerHTML=\'<div class=&quot;noimg&quot;>Save this map in the folder as '+src+'.</div>\'">').join('');
+    const html=imgs.map(src=>
+      '<div class="img-slot">'+
+      '<div class="skel" aria-hidden="true"></div>'+
+      '<img src="'+src+'" alt="'+m.name+' official map" title="Official '+m.name+' lead-time map" '+
+      'onerror="this.onerror=null;this.parentNode.outerHTML=\'<div class=&quot;noimg&quot;>Save this map in the folder as '+src+'.</div>\'">'+
+      '</div>'
+    ).join('');
     body.innerHTML='<div class="imgs">'+html+'</div>'+
-      (m.note?'<p class="osub" style="margin:10px 0 0">'+m.note+'</p>':'');
+      (m.note?'<p class="osub" style="margin:12px 0 0">'+m.note+'</p>':'');
+    body.querySelectorAll('img').forEach(img=>{
+      const done=()=>{ img.parentNode.classList.add('ready'); };
+      if(img.complete && img.naturalWidth) done();
+      else {
+        img.addEventListener('load', done);
+        img.addEventListener('error', done);
+      }
+    });
   } else {
     body.innerHTML='<div class="noimg">'+(m.note||'No official map for this manufacturer.')+'</div>';
   }
@@ -713,13 +842,25 @@ const tip=document.getElementById('tip'), mapwrap=document.getElementById('mapwr
 function showTip(ev, st){
   const e=entry(st);
   const txt = e ? (e.call?'call dealer':rangeText(e)) : 'not serviced';
-  tip.innerHTML='<b>'+STATE_NAMES[st]+'</b> \u2014 '+txt;
+  let extra = mfrName();
+  if(e && e.note) extra += ' · '+e.note.replace(/<[^>]+>/g,'');
+  extra += ' · click to open details';
+  tip.innerHTML='<b>'+STATE_NAMES[st]+'</b> — '+txt+'<span class="tip-sub">'+extra+'</span>';
   const r=mapwrap.getBoundingClientRect();
   tip.style.left=(ev.clientX-r.left)+'px';
   tip.style.top=(ev.clientY-r.top)+'px';
   tip.style.display='block';
 }
 function hideTip(){ tip.style.display='none'; }
+
+function placeDetailOrigin(){
+  const panel=document.getElementById('detail');
+  if(!lastOrigin || reduceMotion){ panel.style.transformOrigin='50% 0'; return; }
+  const r=panel.getBoundingClientRect();
+  const x=((lastOrigin.x-r.left)/Math.max(r.width,1))*100;
+  const y=((lastOrigin.y-r.top)/Math.max(r.height,1))*100;
+  panel.style.transformOrigin=x.toFixed(1)+'% '+y.toFixed(1)+'%';
+}
 
 function open_(st){
   const e=entry(st);
@@ -732,34 +873,46 @@ function open_(st){
     body.innerHTML=
       '<div class="say"><span class="lbl">SAY TO CUSTOMER</span>'+
         'Let me confirm the exact lead time for your area and get right back to you.</div>'+
-      '<div class="inote"><span class="lbl">INTERNAL \u2014 DO NOT READ ALOUD</span>'+e.note+'</div>';
+      '<div class="inote"><span class="lbl">INTERNAL — DO NOT READ ALOUD</span>'+e.note+'</div>';
   } else {
     body.innerHTML=
       '<div class="range">'+rangeText(e)+'<small>ESTIMATED INSTALL LEAD TIME</small></div>'+
       '<div class="say"><span class="lbl">SAY TO CUSTOMER</span>'+
         'Right now, install in your area is running about '+rangeText(e)+
         ', once your site is ready and any permit is obtained. Weather and demand can move that a little.</div>'+
-      (e.note?'<div class="inote"><span class="lbl">INTERNAL \u2014 DO NOT READ ALOUD</span>'+e.note+'</div>':'');
+      (e.note?'<div class="inote"><span class="lbl">INTERNAL — DO NOT READ ALOUD</span>'+e.note+'</div>':'');
   }
-  document.getElementById('detail').classList.add('on');
+  const panel=document.getElementById('detail');
+  panel.classList.add('on');
+  placeDetailOrigin();
+  if(!reduceMotion){
+    panel.classList.remove('enter');
+    void panel.offsetWidth;
+    panel.classList.add('enter');
+  }
+  panel.scrollIntoView({block:'nearest', behavior: reduceMotion?'auto':'smooth'});
 }
-function close_(){ document.getElementById('detail').classList.remove('on'); }
+function close_(){
+  const panel=document.getElementById('detail');
+  panel.classList.remove('on','enter');
+}
 
-document.getElementById('q').addEventListener('input',e=>{
+qEl.addEventListener('input',e=>{
   const v=e.target.value.trim().toLowerCase();
+  hideHint();
   mapwrap.classList.toggle('dim', !!v);
   let exact=null, matches=0, only=null;
   Object.keys(STATE_NAMES).forEach(st=>{
     const p=pathFor(st); if(!p) return;
     const name=STATE_NAMES[st].toLowerCase();
     const hit = !!v && (st.toLowerCase()===v || name.startsWith(v) || (v.length>=3 && name.includes(v)));
-    p.classList.toggle('hi', hit);
+    p.classList.toggle('hl', hit);
     if(hit){ matches++; only=st; if(st.toLowerCase()===v||name===v) exact=st; }
   });
   if(exact) open_(exact); else if(v && matches===1) open_(only);
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ close_();
-  const q=document.getElementById('q'); q.value=''; q.dispatchEvent(new Event('input')); q.focus(); }});
+  qEl.value=''; qEl.dispatchEvent(new Event('input')); closeSearchIfIdle(); qEl.focus(); }});
 
 function labelStates(){
   const svg=document.querySelector('#mapwrap svg');
@@ -769,6 +922,7 @@ function labelStates(){
     const p=pathFor(st); if(!p) return;
     let b; try{ b=p.getBBox(); }catch(err){ return; }
     if(!b || !b.width) return;
+    if(window.innerWidth<=720 && (b.width<24 || b.height<16)) return;
     const t=document.createElementNS('http://www.w3.org/2000/svg','text');
     t.setAttribute('x',(b.x+b.width/2).toFixed(1));
     t.setAttribute('y',(b.y+b.height/2).toFixed(1));
@@ -798,15 +952,35 @@ function buildCombined(){
           (others.length?' Also available: '+others.join(', ')+'.':'')+
           (callNames.length?' Coverage (confirm timing): '+callNames.join(', ')+'.':'')};
     } else if(callNames.length){
-      combined[st]={call:true, note:'Served by '+callNames.join(', ')+' \u2014 confirm lead time with office.'};
+      combined[st]={call:true, note:'Served by '+callNames.join(', ')+' — confirm lead time with office.'};
     }
   });
   DATA.combined=combined;
 }
 
+const official=document.getElementById('official');
+if(finePointer && !reduceMotion){
+  let lastX=0, lastT=0, vx=0;
+  official.addEventListener('pointermove', ev=>{
+    const now=performance.now();
+    const dt=Math.max(16, now-lastT);
+    vx=(ev.clientX-lastX)/dt;
+    lastX=ev.clientX; lastT=now;
+    const r=official.getBoundingClientRect();
+    const px=(ev.clientX-r.left)/r.width-0.5;
+    const py=(ev.clientY-r.top)/r.height-0.5;
+    const tilt=Math.max(-6, Math.min(6, vx*18));
+    official.style.transform='perspective(900px) rotateY('+(px*4+tilt)+'deg) rotateX('+(-py*3)+'deg)';
+  });
+  official.addEventListener('pointerleave', ()=>{ official.style.transform=''; vx=0; });
+}
+
+window.addEventListener('resize', movePill);
+
 buildCombined();
 labelStates();
 setMfr(active);
+requestAnimationFrame(movePill);
 </script>
 </body>
 </html>
